@@ -1,7 +1,11 @@
-import { PricingCatalog, UnitPricing } from "@/config/pricingCatalog";
-import { OutdoorUnitConfig, RoomConfig } from "@/types/configurator";
+import type { PricingCatalog, UnitPricing } from "@/config/pricingCatalog";
+import { estimateCooling } from "@/lib/coolingEstimate";
+import type { OutdoorUnitConfig, RoomConfig } from "@/types/configurator";
+import { getRefrigerantRoutes } from "@/utils/refrigerantRouting";
 
 export interface QuoteBreakdown {
+  roomSizing: Record<string, { requiredKw: number; unit: UnitPricing }>;
+  usesDesignHourEstimate: boolean;
   indoorUnitsTotal: number;
   outdoorUnitTotal: number;
   estimatedPipingMeters: number;
@@ -13,16 +17,46 @@ export interface QuoteBreakdown {
   assignedOutdoorUnit?: UnitPricing;
 }
 
-export function getRequiredKw(room: RoomConfig): number {
-  const volumeM3 =
-    (room.dimensions.length / 100) *
-    (room.dimensions.width / 100) *
-    (room.dimensions.height / 100);
+function getConstructionYear(date: string): number | undefined {
+  const match = date.trim().match(/^(?:(?:\d{1,2}\/){2})?(\d{4})$/);
+  const year = Number(match?.[1]);
 
-  return (volumeM3 * 40) / 1000;
+  if (year >= 1 && year <= new Date().getUTCFullYear()) return year;
 }
 
-export function pickIndoorUnit(
+function getRequiredKw(
+  room: RoomConfig,
+  constructionYear: number | undefined,
+  topFloorId: string | undefined,
+): number {
+  const length = room.dimensions.length / 100;
+  const width = room.dimensions.width / 100;
+  const height = room.dimensions.height / 100;
+  const floorArea = length * width;
+  const volume = floorArea * height;
+
+  if (constructionYear === undefined) return (volume * 40) / 1000;
+
+  const estimate = estimateCooling({
+    constructionYear,
+    climate: { outdoorC: 35, indoorC: 26 },
+    rooms: [
+      {
+        id: room.id,
+        name: room.name.trim().slice(0, 100) || room.id,
+        wallAreaM2: 2 * (length + width) * height,
+        roofAreaM2: room.floorId === topFloorId ? floorArea : 0,
+        outdoorAirM3PerHour: volume * 0.5,
+        internalSensibleW: floorArea * 10,
+        windows: [],
+      },
+    ],
+  });
+
+  return estimate.rooms[0].coolingCapacityKw.sensible;
+}
+
+function pickIndoorUnit(
   kwRequired: number,
   catalog: PricingCatalog,
 ): UnitPricing {
@@ -40,18 +74,10 @@ export function calculateTotalPipingDistance(
   rooms: RoomConfig[],
   outdoorUnit: OutdoorUnitConfig,
 ): number {
-  let totalDistanceMeters = 0;
-  const [ox, oy, oz] = outdoorUnit.position;
-
-  rooms.forEach((room) => {
-    const [rx, ry, rz] = room.position;
-    const dX = Math.abs(rx - ox);
-    const dZ = Math.abs(rz - oz);
-    const indoorUnitHeight = ry + room.dimensions.height / 100 - 0.25;
-    const dY = Math.abs(indoorUnitHeight - oy);
-    totalDistanceMeters += dX + dZ + dY;
-  });
-
+  const totalDistanceMeters = getRefrigerantRoutes(rooms, outdoorUnit).reduce(
+    (total, route) => total + route.lengthMeters,
+    0,
+  );
   return Math.max(5, Math.ceil(totalDistanceMeters));
 }
 
@@ -59,14 +85,19 @@ export function generateQuote(
   rooms: RoomConfig[],
   outdoorUnit: OutdoorUnitConfig,
   catalog: PricingCatalog,
+  constructionDate = "",
+  topFloorId?: string,
 ): QuoteBreakdown {
+  const constructionYear = getConstructionYear(constructionDate);
+  const roomSizing: QuoteBreakdown["roomSizing"] = {};
   let indoorUnitsTotal = 0;
   let totalKw = 0;
 
   rooms.forEach((room) => {
-    const kw = getRequiredKw(room);
+    const kw = getRequiredKw(room, constructionYear, topFloorId);
     totalKw += kw;
     const unit = pickIndoorUnit(kw, catalog);
+    roomSizing[room.id] = { requiredKw: kw, unit };
     indoorUnitsTotal += unit.unitCost;
   });
 
@@ -100,6 +131,8 @@ export function generateQuote(
   const taxAmount = (subtotalExclTax * catalog.rates.taxRatePercentage) / 100;
 
   return {
+    roomSizing,
+    usesDesignHourEstimate: constructionYear !== undefined,
     indoorUnitsTotal,
     outdoorUnitTotal,
     estimatedPipingMeters: roomCount > 0 ? estimatedPipingMeters : 0,

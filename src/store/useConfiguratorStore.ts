@@ -1,7 +1,10 @@
 import { create } from "zustand";
 
-import { defaultPricingCatalog, PricingCatalog } from "@/config/pricingCatalog";
 import {
+  defaultPricingCatalog,
+  type PricingCatalog,
+} from "@/config/pricingCatalog";
+import type {
   CustomerInfo,
   DoorConfig,
   FloorConfig,
@@ -9,11 +12,21 @@ import {
   RoomConfig,
   RoomDimensions,
 } from "@/types/configurator";
-import { generateQuote, QuoteBreakdown } from "@/utils/hvacEngine";
+import { generateQuote, type QuoteBreakdown } from "@/utils/hvacEngine";
+import type { ClimateProduct } from "@/lib/climateCatalog";
+import type { BuildingOverrides, RoomSurvey } from "@/lib/survey";
+import { mount } from "@/utils/refrigerantRouting";
 
 export const FLOOR_HEIGHT_METERS = 3.2;
 
 interface ConfiguratorState {
+  overrides: BuildingOverrides;
+  product: ClimateProduct | null;
+  prices: { indoor: string; outdoor: string };
+  updateOverrides: (changes: BuildingOverrides) => void;
+  updateRoomSurvey: (id: string, changes: RoomSurvey) => void;
+  chooseProduct: (product: ClimateProduct | null) => void;
+  place: (wall: DoorConfig["wall"] | null, offset?: number) => void;
   customerInfo: CustomerInfo;
   floors: FloorConfig[];
   rooms: RoomConfig[];
@@ -54,6 +67,10 @@ const initialFloors: FloorConfig[] = [
 ];
 
 const initialCustomerInfo: CustomerInfo = {
+  postalCode: "",
+  wallRenovations: "",
+  roofRenovations: "",
+  windowRenovations: "",
   name: "",
   address: "",
   phone: "",
@@ -77,7 +94,55 @@ function createId(prefix: string): string {
   return `${prefix}-${Date.now()}`;
 }
 
+function quoteFor(
+  state: ConfiguratorState,
+  updates: Partial<ConfiguratorState> = {},
+) {
+  const { rooms, outdoorUnit, catalog, customerInfo, floors } = {
+    ...state,
+    ...updates,
+  };
+
+  return generateQuote(
+    rooms,
+    outdoorUnit,
+    catalog,
+    customerInfo.constructionDate,
+    floors.at(-1)?.id,
+  );
+}
+
 export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
+  overrides: {},
+  product: null,
+  prices: { indoor: "", outdoor: "" },
+  updateOverrides: (changes) =>
+    set((state) => ({ overrides: { ...state.overrides, ...changes } })),
+  updateRoomSurvey: (id, changes) =>
+    set((state) => ({
+      rooms: state.rooms.map((room) =>
+        room.id === id
+          ? { ...room, survey: { ...room.survey, ...changes } }
+          : room,
+      ),
+    })),
+  chooseProduct: (product) => {
+    get().place(null);
+    set({ product, prices: { indoor: "", outdoor: "" } });
+  },
+  place: (wall, offset = 0) => {
+    const { rooms, product } = get();
+    const room = rooms[0];
+    if (!room) return;
+    const placement =
+      wall && product ? mount(room, product, wall, offset) : undefined;
+    const updated = [{ ...room, placement }, ...rooms.slice(1)];
+    set({
+      rooms: updated,
+      selectedRoomId: room.id,
+      quote: quoteFor(get(), { rooms: updated }),
+    });
+  },
   customerInfo: initialCustomerInfo,
   floors: initialFloors,
   rooms: [],
@@ -88,7 +153,14 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
   selectedRoomId: null,
 
   updateCustomerInfo: (info) => {
-    set({ customerInfo: { ...get().customerInfo, ...info } });
+    const customerInfo = { ...get().customerInfo, ...info };
+    set({
+      customerInfo,
+      quote:
+        info.constructionDate === undefined
+          ? get().quote
+          : quoteFor(get(), { customerInfo }),
+    });
   },
 
   addFloor: () => {
@@ -100,8 +172,10 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
       elevation: nextLevel * FLOOR_HEIGHT_METERS,
     };
 
+    const floors = [...get().floors, newFloor];
     set({
-      floors: [...get().floors, newFloor],
+      floors,
+      quote: quoteFor(get(), { floors }),
       selectedFloorId: newFloor.id,
       selectedRoomId: null,
     });
@@ -131,7 +205,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
     set({
       rooms: updatedRooms,
       selectedRoomId: newRoom.id,
-      quote: generateQuote(updatedRooms, get().outdoorUnit, get().catalog),
+      quote: quoteFor(get(), { rooms: updatedRooms }),
     });
   },
 
@@ -142,7 +216,7 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
 
     set({
       rooms: updatedRooms,
-      quote: generateQuote(updatedRooms, get().outdoorUnit, get().catalog),
+      quote: quoteFor(get(), { rooms: updatedRooms }),
     });
   },
 
@@ -158,9 +232,12 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
     const updatedRooms = get().rooms.filter((room) => room.id !== id);
 
     set({
+      ...(get().rooms[0]?.id === id
+        ? { product: null, prices: { indoor: "", outdoor: "" } }
+        : {}),
       rooms: updatedRooms,
       selectedRoomId: get().selectedRoomId === id ? null : get().selectedRoomId,
-      quote: generateQuote(updatedRooms, get().outdoorUnit, get().catalog),
+      quote: quoteFor(get(), { rooms: updatedRooms }),
     });
   },
 
@@ -178,14 +255,14 @@ export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
 
     set({
       outdoorUnit,
-      quote: generateQuote(get().rooms, outdoorUnit, get().catalog),
+      quote: quoteFor(get(), { outdoorUnit }),
     });
   },
 
   updateCatalog: (newCatalog) => {
     set({
       catalog: newCatalog,
-      quote: generateQuote(get().rooms, get().outdoorUnit, newCatalog),
+      quote: quoteFor(get(), { catalog: newCatalog }),
     });
   },
 

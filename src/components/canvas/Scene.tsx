@@ -134,6 +134,7 @@ export function Scene() {
 
   return (
     <Canvas
+      gl={{ preserveDrawingBuffer: true }}
       camera={{ position: [10, 12, 14], fov: 45 }}
       onPointerMissed={() => selectRoom(null)}
       className="h-full w-full bg-slate-100"
@@ -164,8 +165,12 @@ export function Scene() {
         <RoomBox key={room.id} room={room} />
       ))}
 
-      <OutdoorUnit />
-      <PipingLines />
+      {(rooms.length > 1 || rooms[0]?.placement) && (
+        <>
+          <OutdoorUnit />
+          <PipingLines />
+        </>
+      )}
     </Canvas>
   );
 }

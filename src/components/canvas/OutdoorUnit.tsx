@@ -7,7 +7,9 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { useConfiguratorStore } from "@/store/useConfiguratorStore";
 
 export function OutdoorUnit() {
-  const { outdoorUnit, updateOutdoorPosition, quote } = useConfiguratorStore();
+  const { outdoorUnit, updateOutdoorPosition, quote, product } =
+    useConfiguratorStore();
+  const size = product?.outdoorMm;
   const matrix = useMemo(
     () =>
       new Matrix4().compose(
@@ -34,7 +36,7 @@ export function OutdoorUnit() {
         updateOutdoorPosition([position.x, 0, position.z]);
       }}
     >
-      <group>
+      <group scale={size ? [size[0] / 950, size[1] / 750, size[2] / 400] : 1}>
         <mesh position={[0, 0.45, 0]}>
           <boxGeometry args={[0.95, 0.75, 0.4]} />
           <meshStandardMaterial
@@ -54,7 +56,9 @@ export function OutdoorUnit() {
           color="#0f172a"
           anchorX="center"
         >
-          {quote.assignedOutdoorUnit?.name ?? "Outdoor Compressor"}
+          {product?.outdoorRef ??
+            quote.assignedOutdoorUnit?.name ??
+            "Outdoor Compressor"}
         </Text>
       </group>
     </PivotControls>

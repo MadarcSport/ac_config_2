@@ -5,12 +5,13 @@ import { Download, Layers, Plus, Trash2 } from "lucide-react";
 
 import { AdminPricingModal } from "@/components/ui/AdminPricingModal";
 import { PricingSummary } from "@/components/ui/PricingSummary";
+import { LoadCard, SurveyFields, useCooling } from "./Cooling";
+import { Equipment } from "./Equipment";
 import {
   DEFAULT_DOOR,
   useConfiguratorStore,
 } from "@/store/useConfiguratorStore";
 import { DoorConfig, DoorWall, RoomConfig } from "@/types/configurator";
-import { getRequiredKw, pickIndoorUnit } from "@/utils/hvacEngine";
 
 const ROOM_LIMITS = {
   length: { min: 150, max: 1500 },
@@ -35,6 +36,7 @@ function getDoorOffsetLimit(room: RoomConfig, door: DoorConfig): number {
 }
 
 export function Sidebar() {
+  const { room: surveyRoom } = useCooling();
   const {
     floors,
     rooms,
@@ -48,7 +50,6 @@ export function Sidebar() {
     selectRoom,
     quote,
     exportProjectJson,
-    catalog,
   } = useConfiguratorStore();
   const [name, setName] = useState("");
   const [length, setLength] = useState(400);
@@ -122,7 +123,8 @@ export function Sidebar() {
       </div>
 
       <div className="flex-1 space-y-6 overflow-y-auto p-4">
-        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+        <details className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+          <summary>Layout controls · floors</summary>
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-800">Floors</h2>
@@ -168,70 +170,76 @@ export function Sidebar() {
               );
             })}
           </div>
-        </section>
+        </details>
 
-        <form
-          onSubmit={handleAdd}
-          className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
-        >
-          <div>
-            <h2 className="text-sm font-semibold text-slate-800">
-              Add New Room
-            </h2>
-            <p className="text-xs text-slate-500">
-              New rooms will be placed on {selectedFloor.name}.
-            </p>
-          </div>
-          <input
-            type="text"
-            placeholder="Room Name (e.g. Living Room)"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            required
-          />
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            <label className="space-y-1 text-slate-500">
-              <span>Length (cm)</span>
-              <input
-                type="number"
-                min={ROOM_LIMITS.length.min}
-                max={ROOM_LIMITS.length.max}
-                value={length}
-                onChange={(event) => setLength(Number(event.target.value))}
-                className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
-              />
-            </label>
-            <label className="space-y-1 text-slate-500">
-              <span>Width (cm)</span>
-              <input
-                type="number"
-                min={ROOM_LIMITS.width.min}
-                max={ROOM_LIMITS.width.max}
-                value={width}
-                onChange={(event) => setWidth(Number(event.target.value))}
-                className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
-              />
-            </label>
-            <label className="space-y-1 text-slate-500">
-              <span>Height (cm)</span>
-              <input
-                type="number"
-                min={ROOM_LIMITS.height.min}
-                max={ROOM_LIMITS.height.max}
-                value={height}
-                onChange={(event) => setHeight(Number(event.target.value))}
-                className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
-              />
-            </label>
-          </div>
-          <button
-            type="submit"
-            className="flex w-full items-center justify-center gap-1.5 rounded bg-blue-600 py-2 text-xs font-medium text-white hover:bg-blue-700"
+        <details open={!rooms.length}>
+          <summary>
+            {rooms.length ? "Add another room" : "Room geometry"}
+          </summary>
+          <form
+            onSubmit={handleAdd}
+            className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
           >
-            <Plus size={14} /> Add Room to Layout
-          </button>
-        </form>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-800">
+                Add New Room
+              </h2>
+              <p className="text-xs text-slate-500">
+                New rooms will be placed on {selectedFloor.name}.
+              </p>
+            </div>
+            <input
+              type="text"
+              placeholder="Room Name (e.g. Living Room)"
+              maxLength={100}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              required
+            />
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <label className="space-y-1 text-slate-500">
+                <span>Length (cm)</span>
+                <input
+                  type="number"
+                  min={ROOM_LIMITS.length.min}
+                  max={ROOM_LIMITS.length.max}
+                  value={length}
+                  onChange={(event) => setLength(Number(event.target.value))}
+                  className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
+                />
+              </label>
+              <label className="space-y-1 text-slate-500">
+                <span>Width (cm)</span>
+                <input
+                  type="number"
+                  min={ROOM_LIMITS.width.min}
+                  max={ROOM_LIMITS.width.max}
+                  value={width}
+                  onChange={(event) => setWidth(Number(event.target.value))}
+                  className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
+                />
+              </label>
+              <label className="space-y-1 text-slate-500">
+                <span>Height (cm)</span>
+                <input
+                  type="number"
+                  min={ROOM_LIMITS.height.min}
+                  max={ROOM_LIMITS.height.max}
+                  value={height}
+                  onChange={(event) => setHeight(Number(event.target.value))}
+                  className="w-full rounded border border-slate-300 px-2 py-1 text-slate-900"
+                />
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-1.5 rounded bg-blue-600 py-2 text-xs font-medium text-white hover:bg-blue-700"
+            >
+              <Plus size={14} /> Add Room to Layout
+            </button>
+          </form>
+        </details>
 
         <div className="space-y-2">
           <h2 className="text-sm font-semibold text-slate-800">
@@ -239,13 +247,20 @@ export function Sidebar() {
           </h2>
           {rooms.length === 0 ? (
             <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
-              Add a room to generate a 3D shell, indoor split, piping route, and
-              quote.
+              Add one room for a monosplit estimate and quote.
             </div>
           ) : null}
+          {rooms.length > 1 && (
+            <p className="text-xs text-slate-500">
+              Select a room to edit its design hour and exposed surfaces.
+              Monosplit quotes require exactly one room. Layout preview only:{" "}
+              {quote.usesDesignHourEstimate
+                ? "Preliminary sensible load at 35°C outdoors and 26°C indoors. Assumes four exposed walls, roof exposure on the top floor, 0.5 air changes per hour, and 10 W/m² of internal gains. Glazing and latent loads are excluded."
+                : "Sizing uses 40 W/m³. Enter a construction date in Info to use the preliminary design-hour estimate."}
+            </p>
+          )}
           {rooms.map((room) => {
-            const kwRequired = getRequiredKw(room);
-            const indoorUnit = pickIndoorUnit(kwRequired, catalog);
+            const { requiredKw, unit } = quote.roomSizing[room.id];
 
             return (
               <div
@@ -274,10 +289,12 @@ export function Sidebar() {
                     ).toFixed(1)}
                     m²
                   </p>
-                  <p className="text-slate-500">
-                    {kwRequired.toFixed(2)} kW load →{" "}
-                    {indoorUnit.coolingCapacityKw} kW unit
-                  </p>
+                  {rooms.length > 1 && (
+                    <p className="text-slate-500">
+                      Preview: {requiredKw.toFixed(2)} kW load → {unit.coolingCapacityKw}{" "}
+                      kW unit
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -295,6 +312,15 @@ export function Sidebar() {
           })}
         </div>
 
+        {surveyRoom && (
+          <>
+            <div className="panel">
+              <LoadCard />
+            </div>
+            <SurveyFields key={surveyRoom.id} room={surveyRoom} />
+            {rooms.length === 1 && <Equipment />}
+          </>
+        )}
         <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-800">
@@ -362,18 +388,17 @@ export function Sidebar() {
             </div>
           )}
         </section>
-      </div>
-
-      <div className="space-y-3 border-t border-slate-200 bg-slate-50 p-4 text-xs">
-        <PricingSummary quote={quote} />
-        <AdminPricingModal />
-        <button
-          type="button"
-          onClick={handleDownload}
-          className="flex w-full items-center justify-center gap-1.5 rounded bg-slate-900 py-2 font-medium text-white hover:bg-slate-800"
-        >
-          <Download size={14} /> Export Layout JSON
-        </button>
+        <div className="space-y-3 border-t border-slate-200 bg-slate-50 p-4 text-xs">
+          {rooms.length > 1 && <PricingSummary quote={quote} />}
+          <AdminPricingModal />
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="flex w-full items-center justify-center gap-1.5 rounded bg-slate-900 py-2 font-medium text-white hover:bg-slate-800"
+          >
+            <Download size={14} /> Export Layout JSON
+          </button>
+        </div>
       </div>
     </aside>
   );

@@ -5,7 +5,7 @@ import { Edges, PivotControls, Text } from "@react-three/drei";
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 
 import { DoorConfig, RoomConfig } from "@/types/configurator";
-import { getRequiredKw, pickIndoorUnit } from "@/utils/hvacEngine";
+import { getIndoorUnitMount } from "@/utils/refrigerantRouting";
 import {
   DEFAULT_DOOR,
   useConfiguratorStore,
@@ -136,15 +136,16 @@ function RoomDoor({
 }
 
 export function RoomBox({ room }: RoomBoxProps) {
-  const { selectedRoomId, selectRoom, updateRoomPosition, catalog } =
+  const { selectedRoomId, selectRoom, updateRoomPosition, product, rooms } =
     useConfiguratorStore();
   const isSelected = selectedRoomId === room.id;
 
   const lengthM = room.dimensions.length / 100;
   const widthM = room.dimensions.width / 100;
   const heightM = room.dimensions.height / 100;
-  const kw = getRequiredKw(room);
-  const indoorUnit = pickIndoorUnit(kw, catalog);
+  const indoorUnit = useConfiguratorStore(
+    (state) => state.quote.roomSizing[room.id]?.unit,
+  );
   const door = room.door ?? DEFAULT_DOOR;
   const matrix = useMemo(
     () =>
@@ -199,9 +200,21 @@ export function RoomBox({ room }: RoomBoxProps) {
           <meshStandardMaterial color="#cbd5e1" roughness={0.8} />
         </mesh>
 
-        <group position={[0, heightM - 0.25, -widthM / 2 + 0.12]}>
-          <IndoorUnit coolingCapacityKw={indoorUnit.coolingCapacityKw} />
-        </group>
+        {(room.placement || rooms.length > 1) && (
+          <group
+            position={getIndoorUnitMount(room)}
+            rotation={[0, room.placement?.rotationY ?? 0, 0]}
+          >
+            <IndoorUnit
+              size={room.placement ? product?.indoorMm : null}
+              label={
+                room.placement && product
+                  ? product.indoorRef
+                  : `${indoorUnit.coolingCapacityKw} kW Split`
+              }
+            />
+          </group>
+        )}
 
         <RoomDoor
           door={door}
@@ -217,7 +230,9 @@ export function RoomBox({ room }: RoomBoxProps) {
           anchorX="center"
           anchorY="middle"
         >
-          {`${room.name} · Floor ${Math.round(room.position[1] / 3.2)} (${(lengthM * widthM).toFixed(1)}m²)`}
+          {`${room.name} · Floor ${Math.round(room.position[1] / 3.2)} (${(
+            lengthM * widthM
+          ).toFixed(1)}m²)`}
         </Text>
       </group>
     </PivotControls>

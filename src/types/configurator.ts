@@ -1,3 +1,5 @@
+import type { RoomSurvey } from "@/lib/survey";
+
 export type RoomType =
   | "living_room"
   | "bedroom"
@@ -27,7 +29,16 @@ export interface RoomConfig {
   dimensions: RoomDimensions;
   position: [number, number, number];
   door?: DoorConfig;
+  survey?: RoomSurvey;
   assignedIndoorUnitId?: string;
+  placement?: {
+    roomId: string;
+    productId: string;
+    wall: DoorWall;
+    offset: number;
+    position: [number, number, number];
+    rotationY: number;
+  };
 }
 
 export interface FloorConfig {
@@ -51,6 +62,10 @@ export type BuildingType =
   | "other";
 
 export interface CustomerInfo {
+  postalCode: string;
+  wallRenovations: string;
+  roofRenovations: string;
+  windowRenovations: string;
   name: string;
   address: string;
   phone: string;

@@ -1,4 +1,13 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Monosplit quoting
+
+1. In **Info**, enter the customer, site address, postal code and construction year. Document renovations and override individual thermal properties where known.
+2. In **Configuration**, add one room. Enter measured exposed areas (net of openings), equivalent glazing, design conditions, their source, airflow and internal gains. Zero means none; a blank means unknown. Without complete latent data the estimate is sensible only and no automatic capacity filter is applied.
+3. Select a room in the sidebar or 3D view to revisit **Design hour & exposed surfaces**. Each room keeps its own measurements and estimate inputs; insulation overrides in **Info** apply to the building. Multi-room equipment previews use separate assumptions. Equipment selection and quotes require exactly one room: select a pair, choose a mounting wall, enter both equipment prices excluding tax and review installation rates.
+4. In **Export**, save the single browser-local draft and print it or save it as PDF. Opening the draft displays the snapshot, not an editable project. Saving replaces it. The JSON download includes calculation inputs, results, equipment and prices. These files and the draft contain customer details.
+
+This is preliminary cooling guidance, not winter sizing. Calibrate provisional defaults and confirm performance at the actual site before commercial use. See [the implementation guide](docs/SAAS_IMPLEMENTATION_GUIDE.md).
+
+With the app running locally, run `node --test tests/api.test.mjs` (set `BASE_URL` if not using port 3000).
 
 ## Getting Started
 

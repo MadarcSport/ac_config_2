@@ -1,5 +1,47 @@
 @import "tailwindcss";
 
+.panel {
+  @apply space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-700;
+}
+.panel input:not([type="checkbox"]),
+.panel select {
+  @apply mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm text-slate-950 focus:outline-blue-600;
+}
+.panel label {
+  @apply block font-medium;
+}
+.panel h2,
+summary {
+  @apply text-sm font-semibold text-slate-900;
+}
+summary,
+button:not(:disabled) {
+  cursor: pointer;
+}
+.action {
+  @apply rounded-lg bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body,
+  main,
+  main > section {
+    overflow: visible !important;
+    height: auto !important;
+    width: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  main > header,
+  .no-print {
+    display: none !important;
+  }
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
