@@ -15,11 +15,13 @@ import type {
 import { generateQuote, type QuoteBreakdown } from "@/utils/hvacEngine";
 import type { ClimateProduct } from "@/lib/climateCatalog";
 import type { BuildingOverrides, RoomSurvey } from "@/lib/survey";
+import type { QuoteDraft } from "@/lib/quoteDrafts";
 import { mount } from "@/utils/refrigerantRouting";
 
 export const FLOOR_HEIGHT_METERS = 3.2;
 
 interface ConfiguratorState {
+  restoreDraft: (draft: QuoteDraft) => void;
   overrides: BuildingOverrides;
   product: ClimateProduct | null;
   prices: { indoor: string; outdoor: string };
@@ -113,6 +115,12 @@ function quoteFor(
 }
 
 export const useConfiguratorStore = create<ConfiguratorState>((set, get) => ({
+  restoreDraft: ({ customerInfo, floors, rooms, outdoorUnit, catalog, overrides,
+    product, prices, selectedFloorId, selectedRoomId }) => {
+    const draft = { customerInfo, floors, rooms, outdoorUnit, catalog, overrides,
+      product, prices, selectedFloorId, selectedRoomId };
+    set({ ...draft, quote: quoteFor(get(), draft) });
+  },
   overrides: {},
   product: null,
   prices: { indoor: "", outdoor: "" },
