@@ -90,7 +90,11 @@ type Snapshot = NonNullable<ReturnType<typeof useProposal>["proposal"]> & {
   savedAt?: string;
 };
 
-export function ExportPage({ capture }: { capture?: string }) {
+export function ExportPage({ capture, saveForPdf, cloudPending }: {
+  capture?: string;
+  saveForPdf?: (proposal: Snapshot) => Promise<boolean>;
+  cloudPending?: boolean;
+}) {
   const { proposal, error } = useProposal();
   const [include, setInclude] = useState(false);
   const [saved, setSaved] = useState<Snapshot>();
@@ -184,10 +188,17 @@ export function ExportPage({ capture }: { capture?: string }) {
             </button>
             <button
               className="action"
-              disabled={!doc}
-              onClick={() => window.print()}
+              disabled={!doc || cloudPending}
+              onClick={async () => {
+                if (!doc) return;
+                if (saveForPdf && !saved) {
+                  const success = await saveForPdf({ ...doc, savedAt: new Date().toISOString() });
+                  if (!success) return;
+                }
+                window.print();
+              }}
             >
-              Print / PDF
+              {saveForPdf && !saved ? "Save quote & print PDF" : "Print / Save as PDF"}
             </button>
           </div>
           <p role="status">{notice}</p>
