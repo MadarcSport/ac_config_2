@@ -253,7 +253,7 @@ export function Sidebar() {
           {rooms.length > 1 && (
             <p className="text-xs text-slate-500">
               Select a room to edit its design hour and exposed surfaces.
-              Monosplit quotes require exactly one room. Layout preview only:{" "}
+              Export includes every configured room. Layout preview only:{" "}
               {quote.usesDesignHourEstimate
                 ? "Preliminary sensible load at 35°C outdoors and 26°C indoors. Assumes four exposed walls, roof exposure on the top floor, 0.5 air changes per hour, and 10 W/m² of internal gains. Glazing and latent loads are excluded."
                 : "Sizing uses 40 W/m³. Enter a construction date in Info to use the preliminary design-hour estimate."}
