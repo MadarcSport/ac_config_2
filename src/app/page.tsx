@@ -6,6 +6,7 @@ import { ClipboardList, FileDown, Settings2, UserRound } from "lucide-react";
 import { Scene } from "@/components/canvas/Scene";
 import { Sidebar } from "@/components/ui/Sidebar";
 import { CoolingProvider, LoadCard, Profile, useCooling } from "@/components/ui/Cooling";
+import { CloudQuoteControls, useCloudQuote } from "@/components/ui/CloudQuote";
 import { ExportPage } from "@/components/ui/ExportPage";
 import { useConfiguratorStore } from "@/store/useConfiguratorStore";
 
@@ -179,6 +180,7 @@ function ConfigurationPage() {
 }
 
 export default function ConfiguratorPage() {
+  const cloud = useCloudQuote();
   const [activeTab, setActiveTab] = useState<AppTab>("configuration");
   const [capture, setCapture] = useState<string>();
   function switchTab(tab: AppTab) {
@@ -246,11 +248,15 @@ export default function ConfiguratorPage() {
               })}
             </nav>
           </div>
+          <CloudQuoteControls cloud={cloud} />
         </header>
 
         {activeTab === "info" ? <InfoPage /> : null}
         {activeTab === "configuration" ? <ConfigurationPage /> : null}
-        {activeTab === "export" ? <ExportPage capture={capture} /> : null}
+        {activeTab === "export" ? (
+          <ExportPage capture={capture} cloudPending={cloud.pending}
+            saveForPdf={cloud.session ? cloud.save : undefined} />
+        ) : null}
       </main>
     </CoolingProvider>
   );
