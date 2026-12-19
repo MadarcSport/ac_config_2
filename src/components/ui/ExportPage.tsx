@@ -25,7 +25,9 @@ function useProposal() {
   } = useConfiguratorStore();
   const { input, result, message } = useCooling();
   const room = rooms[0];
-  if (rooms.length !== 1) return { error: "Configure exactly one room." };
+  if (rooms.length !== 1) {
+    return { error: `This proposal has ${rooms.length} rooms. In Configuration, keep exactly one room for this monosplit quote.` };
+  }
   if (
     !customerInfo.name.trim() ||
     !customerInfo.address.trim() ||
@@ -151,8 +153,18 @@ export function ExportPage({ capture, saveForPdf, cloudPending }: {
     <section className="flex-1 overflow-auto p-5">
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="panel no-print">
-          <h2>{saved ? "Saved draft" : "Current proposal"}</h2>
-          {!saved && capture && (
+          <h2>{saved ? "Browser-local proposal" : "Current proposal"}</h2>
+          {saveForPdf && !saved && (
+            <p className="text-sm text-slate-600">
+              To export a Supabase draft, select it in the header and click Open draft.
+            </p>
+          )}
+          {!saved && error && (
+            <p role="status" className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              <strong>PDF unavailable.</strong> {error}
+            </p>
+          )}
+          {!saved && current && capture && (
             <label>
               <input
                 type="checkbox"
@@ -179,7 +191,7 @@ export function ExportPage({ capture, saveForPdf, cloudPending }: {
                   Save / replace local draft
                 </button>
                 <button className="action" onClick={load}>
-                  Open local draft
+                  Open browser-local draft
                 </button>
               </>
             )}
@@ -202,7 +214,6 @@ export function ExportPage({ capture, saveForPdf, cloudPending }: {
             </button>
           </div>
           <p role="status">{notice}</p>
-          {!saved && error && <p>{error}</p>}
         </div>
         {doc && <QuoteDocument doc={doc} />}
       </div>
