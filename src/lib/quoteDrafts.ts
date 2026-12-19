@@ -62,10 +62,14 @@ export async function readQuoteDraft(token: string, id: string) {
 }
 
 export async function writeQuoteDraft(token: string, id: string, draft: QuoteDraft, proposal?: unknown) {
-  const [row] = await request<{ id: string }[]>(endpoint + "?on_conflict=id&select=id", {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=representation,missing=default" },
-    body: JSON.stringify({ id, draft, ...(proposal === undefined ? {} : { proposal }) }),
+  const payload = { draft, ...(proposal === undefined ? {} : { proposal }) };
+  const headers = { Prefer: "return=representation" };
+  const rows = await request<{ id: string }[]>(endpoint + "?select=id&id=eq." + encodeURIComponent(id), {
+    method: "PATCH", headers, body: JSON.stringify(payload),
+  }, token);
+  if (rows[0]?.id === id) return;
+  const [row] = await request<{ id: string }[]>(endpoint + "?select=id", {
+    method: "POST", headers, body: JSON.stringify({ id, ...payload }),
   }, token);
   if (row?.id !== id) throw new Error("Supabase did not confirm the save.");
 }
